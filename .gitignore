@@ -1,29 +1,13 @@
 *.iml
 .gradle
 /local.properties
-/.idea/
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
+/.idea
 .DS_Store
 /build
 /captures
 .externalNativeBuild
 .cxx
 local.properties
-
-# Keystore files
 *.jks
 *.keystore
-.kiro/
-docs/
 build/
-
-# Ignore release APKs
-app/release/*.apk
-
-# Reference project - do not commit
-Monica for Android/

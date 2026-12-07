@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -64,11 +65,6 @@ sealed class SubscriptionStatus {
     data class Overdue(val days: Long) : SubscriptionStatus()
 }
 
-enum class SubscriptionPage {
-    SUBSCRIPTION,
-    VALUE_DAY
-}
-
 @Composable
 fun getCycleTypeText(cycleType: String): String {
     return stringResource(
@@ -85,10 +81,9 @@ fun getCycleTypeText(cycleType: String): String {
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun SubscriptionScreen(
-    onNavigateBack: () -> Unit = {},
+    onNavigateToSettings: () -> Unit = {},
     onNavigateToDetail: (Long) -> Unit = {},
-    viewModel: SubscriptionViewModel = androidx.hilt.navigation.compose.hiltViewModel(),
-    valueDayViewModel: takagi.ru.saison.ui.screens.valueday.ValueDayViewModel = androidx.hilt.navigation.compose.hiltViewModel()
+    viewModel: SubscriptionViewModel = androidx.hilt.navigation.compose.hiltViewModel()
 ) {
     val filteredSubscriptions by viewModel.filteredSubscriptions.collectAsState()
     val statistics by viewModel.statistics.collectAsState()
@@ -97,233 +92,92 @@ fun SubscriptionScreen(
     val selectedCategory by viewModel.selectedCategory.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
     val lastSelectedAddCategory by viewModel.lastSelectedAddCategory.collectAsState()
-    
-    // 买断页面的状态
-    val valueDays by valueDayViewModel.valueDays.collectAsState()
-    val valueDayStatistics by valueDayViewModel.statistics.collectAsState()
-    val valueDayFilterMode by valueDayViewModel.filterMode.collectAsState()
-    val valueDayCategories by valueDayViewModel.categories.collectAsState()
-    val valueDaySelectedCategory by valueDayViewModel.selectedCategory.collectAsState()
-    val valueDaySearchQuery by valueDayViewModel.searchQuery.collectAsState()
-    
+
     var showAddSheet by remember { mutableStateOf(false) }
     var subscriptionToEdit by remember { mutableStateOf<takagi.ru.saison.data.local.database.entities.SubscriptionEntity?>(null) }
-    var editingValueDay by remember { mutableStateOf<takagi.ru.saison.data.local.database.entities.ValueDayEntity?>(null) }
     var isSearchActive by remember { mutableStateOf(false) }
     var showCategoryDrawer by remember { mutableStateOf(false) }
-    var showPageSwitcher by remember { mutableStateOf(false) }
-    var currentPage by remember { mutableStateOf(SubscriptionPage.SUBSCRIPTION) }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0.dp),
         topBar = {
             SubscriptionTopBar(
                 isSearchActive = isSearchActive,
-                searchQuery = when (currentPage) {
-                    SubscriptionPage.SUBSCRIPTION -> searchQuery
-                    SubscriptionPage.VALUE_DAY -> valueDaySearchQuery
-                },
-                selectedCategory = when (currentPage) {
-                    SubscriptionPage.SUBSCRIPTION -> selectedCategory
-                    SubscriptionPage.VALUE_DAY -> valueDaySelectedCategory
-                },
-                currentPage = currentPage,
-                onSearchQueryChange = { query ->
-                    when (currentPage) {
-                        SubscriptionPage.SUBSCRIPTION -> viewModel.setSearchQuery(query)
-                        SubscriptionPage.VALUE_DAY -> valueDayViewModel.setSearchQuery(query)
-                    }
-                },
-                onSearchToggle = { 
+                searchQuery = searchQuery,
+                selectedCategory = selectedCategory,
+                onSearchQueryChange = { viewModel.setSearchQuery(it) },
+                onSearchToggle = {
                     isSearchActive = !isSearchActive
-                    if (!isSearchActive) {
-                        when (currentPage) {
-                            SubscriptionPage.SUBSCRIPTION -> viewModel.setSearchQuery("")
-                            SubscriptionPage.VALUE_DAY -> valueDayViewModel.setSearchQuery("")
-                        }
-                    }
+                    if (!isSearchActive) viewModel.setSearchQuery("")
                 },
                 onFilterClick = { showCategoryDrawer = true },
-                onPageSwitcherClick = { showPageSwitcher = true }
+                onSettingsClick = onNavigateToSettings
             )
         }
     ) { paddingValues ->
         Box(modifier = Modifier.fillMaxSize()) {
-            // 根据当前页面显示不同内容
-            when (currentPage) {
-                SubscriptionPage.SUBSCRIPTION -> {
-                    SubscriptionContent(
-                        paddingValues = paddingValues,
-                        filteredSubscriptions = filteredSubscriptions,
-                        statistics = statistics,
-                        filterMode = filterMode,
-                        viewModel = viewModel,
-                        onNavigateToDetail = onNavigateToDetail,
-                        onEdit = { subscriptionToEdit = it }
-                    )
-                }
-                SubscriptionPage.VALUE_DAY -> {
-                    takagi.ru.saison.ui.screens.valueday.ValueDayContent(
-                        paddingValues = paddingValues,
-                        valueDays = valueDays,
-                        statistics = valueDayStatistics,
-                        filterMode = valueDayFilterMode,
-                        onEdit = { editingValueDay = it },
-                        onDelete = { valueDayViewModel.deleteValueDay(it) },
-                        onFilterModeChange = { valueDayViewModel.setFilterMode(it) }
-                    )
-                }
-            }
-            
-            // 根据当前页面显示不同的 FAB
-            when (currentPage) {
-                SubscriptionPage.SUBSCRIPTION -> {
-                    FloatingActionButton(
-                        onClick = { showAddSheet = true },
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(16.dp)
-                    ) {
-                        Icon(Icons.Default.Add, contentDescription = stringResource(R.string.subscription_add_action))
-                    }
-                }
-                SubscriptionPage.VALUE_DAY -> {
-                    ExtendedFloatingActionButton(
-                        onClick = { showAddSheet = true },
-                        icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                        text = { Text("添加买断") },
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(16.dp)
-                    )
-                }
+            SubscriptionContent(
+                paddingValues = paddingValues,
+                filteredSubscriptions = filteredSubscriptions,
+                statistics = statistics,
+                filterMode = filterMode,
+                viewModel = viewModel,
+                onNavigateToDetail = onNavigateToDetail,
+                onEdit = { subscriptionToEdit = it }
+            )
+
+            FloatingActionButton(
+                onClick = { showAddSheet = true },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(16.dp)
+            ) {
+                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.subscription_add_action))
             }
         }
     }
-    
-    // 页面切换 Bottom Sheet
-    if (showPageSwitcher) {
-        PageSwitcherBottomSheet(
-            currentPage = currentPage,
-            onDismiss = { showPageSwitcher = false },
-            onPageSelected = { page ->
-                currentPage = page
-                showPageSwitcher = false
-                // 切换页面时清除搜索状态
-                if (isSearchActive) {
-                    isSearchActive = false
-                    viewModel.setSearchQuery("")
-                }
+
+    // 添加/编辑订阅 Sheet
+    if (showAddSheet || subscriptionToEdit != null) {
+        AddSubscriptionSheet(
+            existingSubscription = subscriptionToEdit,
+            categories = categories,
+            lastSelectedCategory = lastSelectedAddCategory,
+            onDismiss = {
+                showAddSheet = false
+                subscriptionToEdit = null
+            },
+            onSave = { id, name, category, price, cycleType, duration, startDate, endDate, note, autoRenewal, reminderEnabled, reminderDaysBefore ->
+                viewModel.saveSubscription(id, name, category, price, cycleType, duration, startDate, endDate, note, autoRenewal, reminderEnabled, reminderDaysBefore)
+            },
+            onAddCategory = { categoryName ->
+                viewModel.addCategory(categoryName)
             }
         )
     }
-    
-    // 根据当前页面显示不同的 Sheet
-    when (currentPage) {
-        SubscriptionPage.SUBSCRIPTION -> {
-            // 添加/编辑订阅 Sheet
-            if (showAddSheet || subscriptionToEdit != null) {
-                AddSubscriptionSheet(
-                    existingSubscription = subscriptionToEdit,
-                    categories = categories,
-                    lastSelectedCategory = lastSelectedAddCategory,
-                    onDismiss = {
-                        showAddSheet = false
-                        subscriptionToEdit = null
-                    },
-                    onSave = { id, name, category, price, cycleType, duration, startDate, endDate, note, autoRenewal, reminderEnabled, reminderDaysBefore ->
-                        viewModel.saveSubscription(id, name, category, price, cycleType, duration, startDate, endDate, note, autoRenewal, reminderEnabled, reminderDaysBefore)
-                    },
-                    onAddCategory = { categoryName ->
-                        viewModel.addCategory(categoryName)
-                    }
-                )
-            }
-        }
-        SubscriptionPage.VALUE_DAY -> {
-            // 添加/编辑买断 Sheet
-            if (showAddSheet || editingValueDay != null) {
-                takagi.ru.saison.ui.screens.valueday.AddValueDaySheet(
-                    isEdit = editingValueDay != null,
-                    initialValueDay = editingValueDay,
-                    categories = valueDayCategories,
-                    onDismiss = {
-                        showAddSheet = false
-                        editingValueDay = null
-                    },
-                    onAdd = { itemName, price, date, category, warrantyEndDate ->
-                        if (editingValueDay != null) {
-                            valueDayViewModel.updateValueDay(
-                                editingValueDay!!.copy(
-                                    itemName = itemName,
-                                    purchasePrice = price,
-                                    purchaseDate = date.toEpochDay(),
-                                    category = category,
-                                    warrantyEndDate = warrantyEndDate?.toEpochDay(),
-                                    updatedAt = System.currentTimeMillis()
-                                )
-                            )
-                        } else {
-                            valueDayViewModel.addValueDay(itemName, price, date, category, warrantyEndDate)
-                        }
-                        showAddSheet = false
-                        editingValueDay = null
-                    },
-                    onAddCategory = { categoryName ->
-                        valueDayViewModel.addCategory(categoryName)
-                    }
-                )
-            }
-        }
-    }
-    
+
     // 分类筛选抽屉
     if (showCategoryDrawer) {
         Box(modifier = Modifier.fillMaxSize()) {
-            when (currentPage) {
-                SubscriptionPage.SUBSCRIPTION -> {
-                    CategoryDrawer(
-                        visible = showCategoryDrawer,
-                        categories = categories,
-                        selectedCategory = selectedCategory,
-                        onDismiss = { showCategoryDrawer = false },
-                        onCategorySelected = { category ->
-                            viewModel.setSelectedCategory(category)
-                            showCategoryDrawer = false
-                        },
-                        onAddCategory = { categoryName ->
-                            viewModel.addCategory(categoryName)
-                        },
-                        onDeleteCategory = { category ->
-                            viewModel.deleteCategory(category)
-                        },
-                        onRenameCategory = { oldName, newName ->
-                            viewModel.renameCategory(oldName, newName)
-                        }
-                    )
+            CategoryDrawer(
+                visible = showCategoryDrawer,
+                categories = categories,
+                selectedCategory = selectedCategory,
+                onDismiss = { showCategoryDrawer = false },
+                onCategorySelected = { category ->
+                    viewModel.setSelectedCategory(category)
+                    showCategoryDrawer = false
+                },
+                onAddCategory = { categoryName ->
+                    viewModel.addCategory(categoryName)
+                },
+                onDeleteCategory = { category ->
+                    viewModel.deleteCategory(category)
+                },
+                onRenameCategory = { oldName, newName ->
+                    viewModel.renameCategory(oldName, newName)
                 }
-                SubscriptionPage.VALUE_DAY -> {
-                    takagi.ru.saison.ui.screens.valueday.ValueDayCategoryDrawer(
-                        visible = showCategoryDrawer,
-                        categories = valueDayCategories,
-                        selectedCategory = valueDaySelectedCategory,
-                        onDismiss = { showCategoryDrawer = false },
-                        onCategorySelected = { category ->
-                            valueDayViewModel.setSelectedCategory(category)
-                            showCategoryDrawer = false
-                        },
-                        onAddCategory = { categoryName ->
-                            valueDayViewModel.addCategory(categoryName)
-                        },
-                        onDeleteCategory = { category ->
-                            valueDayViewModel.deleteCategory(category)
-                        },
-                        onRenameCategory = { oldName, newName ->
-                            valueDayViewModel.renameCategory(oldName, newName)
-                        }
-                    )
-                }
-            }
+            )
         }
     }
 }
@@ -895,11 +749,10 @@ private fun SubscriptionTopBar(
     isSearchActive: Boolean,
     searchQuery: String,
     selectedCategory: String?,
-    currentPage: SubscriptionPage,
     onSearchQueryChange: (String) -> Unit,
     onSearchToggle: () -> Unit,
     onFilterClick: () -> Unit,
-    onPageSwitcherClick: () -> Unit
+    onSettingsClick: () -> Unit
 ) {
     TopAppBar(
         title = {
@@ -916,33 +769,18 @@ private fun SubscriptionTopBar(
                     modifier = Modifier.fillMaxWidth()
                 )
             } else {
-                // 使用类似任务页面的下拉样式
-                Row(
-                    modifier = Modifier.clickable { onPageSwitcherClick() },
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = when (currentPage) {
-                            SubscriptionPage.SUBSCRIPTION -> stringResource(R.string.subscription_title)
-                            SubscriptionPage.VALUE_DAY -> "买断"
-                        },
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Icon(
-                        imageVector = Icons.Default.ArrowDropDown,
-                        contentDescription = "切换页面",
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
+                Text(
+                    text = stringResource(R.string.subscription_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
             }
         },
         actions = {
-            // 在订阅和买断页面都显示搜索和筛选按钮
             IconButton(onClick = onSearchToggle) {
                 Icon(
                     imageVector = if (isSearchActive) Icons.Default.Close else Icons.Default.Search,
-                    contentDescription = if (isSearchActive) "关闭搜索" else "搜索"
+                    contentDescription = null
                 )
             }
             Card(
@@ -951,13 +789,19 @@ private fun SubscriptionTopBar(
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer
                 ),
-                modifier = Modifier.padding(end = 8.dp)
+                modifier = Modifier.padding(end = 4.dp)
             ) {
                 Text(
-                    text = selectedCategory ?: "全部",
+                    text = selectedCategory ?: stringResource(R.string.subscription_filter_all),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                )
+            }
+            IconButton(onClick = onSettingsClick) {
+                Icon(
+                    imageVector = Icons.Default.Settings,
+                    contentDescription = stringResource(R.string.settings_title)
                 )
             }
         },

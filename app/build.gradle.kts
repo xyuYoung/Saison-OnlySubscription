@@ -17,42 +17,23 @@ android {
         versionCode = 1
         versionName = "1.0.0"
 
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
         }
-        
+
         // 只包含需要的语言资源
         resourceConfigurations += listOf("en", "ja", "vi", "zh-rCN")
-        
+
         // 只包含需要的 ABI
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
         }
     }
 
-    signingConfigs {
-        create("release") {
-            // 如果release keystore存在则使用，否则使用debug签名
-            val keystoreFile = file("../saison-release.jks")
-            if (keystoreFile.exists()) {
-                storeFile = keystoreFile
-                storePassword = "saison2024"
-                keyAlias = "saison-key"
-                keyPassword = "saison2024"
-            }
-        }
-    }
-
     buildTypes {
         release {
-            // 只有当keystore存在时才使用release签名配置
-            val keystoreFile = file("../saison-release.jks")
-            signingConfig = if (keystoreFile.exists()) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
-            }
+            // 未配置正式签名时使用 debug 签名，方便直接安装
+            signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -91,20 +72,14 @@ android {
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
-            excludes += "/META-INF/*.kotlin_module"
-            excludes += "**/kotlin/**"
-            excludes += "**/*.txt"
-            excludes += "**/*.version"
-            excludes += "**/*.properties"
-            pickFirsts += "**/*.so"
         }
     }
 }
 
 dependencies {
-    // Core Library Desugaring for java.time support
+    // java.time 向下兼容
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")
-    
+
     // Core Android
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
@@ -118,75 +93,25 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.ui)
     implementation(libs.androidx.ui.graphics)
-    implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
-    implementation(libs.androidx.material3.adaptive)
     implementation(libs.androidx.material.icons.extended)
 
     // Hilt
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     implementation(libs.hilt.navigation.compose)
-    implementation(libs.hilt.work)
-    ksp(libs.hilt.compiler)
 
     // Room
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
 
-    // DataStore
+    // DataStore / Navigation
     implementation(libs.datastore.preferences)
-
-    // Navigation
     implementation(libs.navigation.compose)
 
-    // Coroutines
+    // Coroutines / Serialization
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.coroutines.android)
-
-    // OkHttp & Retrofit
-    implementation(libs.okhttp)
-    implementation(libs.okhttp.logging)
-    implementation(libs.retrofit)
-    implementation(libs.retrofit.kotlinx.serialization)
-
-    // Kotlinx Serialization
     implementation(libs.kotlinx.serialization.json)
-
-    // WorkManager
-    implementation(libs.work.runtime.ktx)
-
-    // Glance (App Widgets)
-    implementation(libs.glance.appwidget)
-    implementation(libs.glance.material3)
-
-    // Security
-    implementation(libs.security.crypto)
-
-    // Coil
-    implementation(libs.coil.compose)
-
-    // Accompanist
-    implementation(libs.accompanist.permissions)
-
-    // Biometric
-    implementation(libs.biometric)
-
-    // Sardine (WebDAV) - Not needed, using OkHttp directly
-    // implementation(libs.sardine.android)
-
-    // Testing
-    testImplementation(libs.junit)
-    testImplementation(libs.mockk)
-    testImplementation(libs.kotlinx.coroutines.test)
-    testImplementation(libs.room.testing)
-    androidTestImplementation(libs.androidx.junit)
-    androidTestImplementation(libs.androidx.espresso.core)
-    androidTestImplementation(platform(libs.androidx.compose.bom))
-    androidTestImplementation(libs.androidx.ui.test.junit4)
-    debugImplementation(libs.androidx.ui.tooling)
-    debugImplementation(libs.androidx.ui.test.manifest)
 }
-
-
